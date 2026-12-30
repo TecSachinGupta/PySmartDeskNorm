@@ -1,7 +1,17 @@
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget
+from itertools import pairwise
+
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
 from constants import (
     PAGE_ID_ABOUT,
@@ -10,28 +20,31 @@ from constants import (
     PAGE_ID_SETTINGS,
     PAGE_ID_TOOLS,
 )
+from utils.pixmap import tinted_icon_pixmap
 from views.components.Column import Column
 
 
-class SidebarItem(QWidget):
-    clicked = Signal(str)
+class SidebarItem(QPushButton):
+    page_requested = Signal(str)
 
     def __init__(
         self,
         page_id: str,
         label: str,
-        icon_text: str = "•",
+        icon_name: str,
         active: bool = False,
         badge: str | None = None,
         parent=None,
     ):
         super().__init__(parent)
         self.page_id = page_id
+        self.icon_name = icon_name
         self.active = active
-        self.icon_label = QLabel(icon_text)
+        self.icon_label = QLabel()
         self.label = QLabel(label)
         self.badge_label = QLabel(badge) if badge else None
         self._build_ui()
+        self.clicked.connect(lambda: self.page_requested.emit(self.page_id))
 
     def _build_ui(self):
         self.setObjectName("sidebarItem")
@@ -40,6 +53,11 @@ class SidebarItem(QWidget):
         self.setCursor(Qt.PointingHandCursor)
         self.setFixedHeight(38)
         self.setToolTip(self.label.text())
+        self.setAccessibleName(self.label.text())
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        for label in (self.icon_label, self.label, self.badge_label):
+            if label is not None:
+                label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
         self.icon_label.setObjectName("sidebarItemIcon")
         self.icon_label.setAlignment(Qt.AlignCenter)
@@ -69,16 +87,11 @@ class SidebarItem(QWidget):
         self.setProperty("active", self.active)
         self.style().unpolish(self)
         self.style().polish(self)
-
-    def mousePressEvent(self, event):
-        if event.button() == Qt.LeftButton:
-            self.clicked.emit(self.page_id)
-        super().mousePressEvent(event)
+        self.update()
 
 
 class Sidebar(QWidget):
     collapsed_changed = Signal(bool)
-    dock_changed = Signal(bool)
 
     WIDTH = 136
     COLLAPSED_WIDTH = 56
@@ -91,15 +104,15 @@ class Sidebar(QWidget):
             self.setObjectName(name)
         self.settings = settings or {}
         self.collapsed = False
-        self.docked_right = False
         self.items = [
-            SidebarItem(PAGE_ID_DASHBOARD, "Dashboard", icon_text="⌂", active=True),
-            SidebarItem(PAGE_ID_APPLICATIONS, "Apps", icon_text="▣"),
-            SidebarItem(PAGE_ID_TOOLS, "Tools", icon_text="⌕"),
-            SidebarItem(PAGE_ID_SETTINGS, "Settings", icon_text="⚙"),
-            SidebarItem(PAGE_ID_ABOUT, "About", icon_text="i"),
+            SidebarItem(PAGE_ID_DASHBOARD, "Dashboard", "home", active=True),
+            SidebarItem(PAGE_ID_APPLICATIONS, "Apps", "component"),
+            SidebarItem(PAGE_ID_TOOLS, "Tools", "drawing-compass"),
+            SidebarItem(PAGE_ID_SETTINGS, "Settings", "filter"),
+            SidebarItem(PAGE_ID_ABOUT, "About", "info"),
         ]
         self._build_ui()
+        self.apply_theme(self.settings.get("colors", {}))
 
     def _build_ui(self):
         self.setObjectName("sidebar")
@@ -119,60 +132,34 @@ class Sidebar(QWidget):
             group_layout.setContentsMargins(0, 0, 0, 0)
             group_layout.setSpacing(4)
 
-        self.toggle_button = QToolButton()
-        self.dock_button = QToolButton()
-        self.toggle_button.clicked.connect(self._toggle_collapsed)
-        self.dock_button.clicked.connect(self._toggle_dock)
-        for button in (self.toggle_button, self.dock_button):
-            button.setFixedSize(36, 30)
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
-
         layout = QVBoxLayout(self)
         layout.setContentsMargins(9, 12, 9, 12)
         layout.setSpacing(8)
-        self._controls = QHBoxLayout()
-        self._controls.setSpacing(4)
-        self._controls.addWidget(self.toggle_button)
-        self._controls.addWidget(self.dock_button)
-        layout.addLayout(self._controls)
         layout.addWidget(top_group)
         # Flexible spacer keeps the bottom group flush to the sidebar's bottom edge.
         layout.addStretch(1)
+        divider = QWidget()
+        divider.setObjectName("sidebarDivider")
+        divider.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        divider.setFixedHeight(1)
+        layout.addWidget(divider)
         layout.addWidget(bottom_group)
-        self._update_controls()
+        for first, second in pairwise(self.items):
+            QWidget.setTabOrder(first, second)
 
-    def _toggle_collapsed(self) -> None:
-        self.collapsed = not self.collapsed
+    def set_collapsed(self, collapsed: bool) -> None:
+        if self.collapsed == collapsed:
+            return
+        self.collapsed = collapsed
         for item in self.items:
-            item.set_collapsed(self.collapsed)
-        self.setFixedWidth(self.COLLAPSED_WIDTH if self.collapsed else self.WIDTH)
-        self._update_controls()
-        self.collapsed_changed.emit(self.collapsed)
+            item.set_collapsed(collapsed)
+        self.setFixedWidth(self.COLLAPSED_WIDTH if collapsed else self.WIDTH)
+        self.collapsed_changed.emit(collapsed)
 
-    def _toggle_dock(self) -> None:
-        self.docked_right = not self.docked_right
-        self._update_controls()
-        self.dock_changed.emit(self.docked_right)
-
-    def _update_controls(self) -> None:
-        if self.collapsed:
-            direction = QHBoxLayout.Direction.TopToBottom
-        elif self.docked_right:
-            direction = QHBoxLayout.Direction.RightToLeft
-        else:
-            direction = QHBoxLayout.Direction.LeftToRight
-        self._controls.setDirection(direction)
-        points_right = self.collapsed != self.docked_right
-        self.toggle_button.setArrowType(
-            Qt.ArrowType.RightArrow if points_right else Qt.ArrowType.LeftArrow
-        )
-        self.dock_button.setText("\u21e4" if self.docked_right else "\u21e5")
-        for button, label in (
-            (self.toggle_button, "Expand sidebar" if self.collapsed else "Collapse sidebar"),
-            (self.dock_button, "Move sidebar left" if self.docked_right else "Move sidebar right"),
-        ):
-            button.setAccessibleName(label)
-            button.setToolTip(label)
+    def apply_theme(self, colors: dict) -> None:
+        color = QColor(colors.get("textPrimaryColor", "#dce1ec"))
+        for item in self.items:
+            item.icon_label.setPixmap(tinted_icon_pixmap(item.icon_name, QSize(16, 16), color))
 
     def set_active_page(self, page_id: str) -> None:
         for item in self.items:

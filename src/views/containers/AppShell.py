@@ -1,8 +1,16 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtGui import QIcon, QResizeEvent
+from PySide6.QtWidgets import (
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLayout,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from constants import (
     PAGE_ID_ABOUT,
@@ -17,6 +25,7 @@ from utils.resource import icon
 from views.components.AnimatedToggle import AnimatedToggle
 from views.components.AppCard import AppCard
 from views.components.Button import Button
+from views.components.EmptyState import EmptyState
 from views.pages.About import About
 from views.pages.Applications import Applications
 from views.pages.Dashboard import Dashboard
@@ -28,6 +37,8 @@ from views.widgets.TitleBar import TitleBar
 
 
 class AppShell(QWidget):
+    RIGHT_SIDEBAR_WIDTH = 168
+
     def __init__(
         self,
         name=None,
@@ -45,6 +56,7 @@ class AppShell(QWidget):
 
         self.title_bar = TitleBar(name="titleBar", parent=self, settings=self.settings)
         self.sidebar = Sidebar(name="sidebar", parent=self, settings=self.settings)
+        self.right_sidebar = self._build_right_sidebar()
         self.logo_slot = self._build_logo_slot()
         self.stacked_widget = QStackedWidget(self)
         self.credits_bar = CreditsBar(
@@ -57,6 +69,8 @@ class AppShell(QWidget):
         self.navigation_service = NavigationService(self)
 
         outer_layout = QVBoxLayout(self)
+        # MainWindow owns the minimum width; a docked panel must not prevent narrowing.
+        outer_layout.setHorizontalSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         outer_layout.setContentsMargins(0, 0, 0, 0)
         outer_layout.setSpacing(0)
 
@@ -67,39 +81,74 @@ class AppShell(QWidget):
         top_band.addWidget(self.title_bar, 1)
         outer_layout.addLayout(top_band)
 
-        content_column = QVBoxLayout()
-        content_column.setContentsMargins(0, 0, 0, 0)
-        content_column.setSpacing(0)
-        content_column.addWidget(self.stacked_widget, 1)
-        content_column.addWidget(self.credits_bar)
+        self._content_column = QVBoxLayout()
+        self._content_column.setContentsMargins(0, 0, 0, 0)
+        self._content_column.setSpacing(0)
+        self._content_column.addWidget(self.stacked_widget, 1)
+        self._content_column.addWidget(self.credits_bar)
 
-        body_layout = QHBoxLayout()
+        body_layout = QGridLayout()
         body_layout.setContentsMargins(0, 0, 0, 0)
         body_layout.setSpacing(0)
-        body_layout.addWidget(self.sidebar)
-        body_layout.addLayout(content_column, 1)
+        body_layout.addWidget(self.sidebar, 0, 0)
+        body_layout.addLayout(self._content_column, 0, 1)
+        body_layout.addWidget(self.right_sidebar, 0, 1, Qt.AlignmentFlag.AlignRight)
+        body_layout.setColumnStretch(1, 1)
         outer_layout.addLayout(body_layout)
 
-        def move_sidebar(right: bool) -> None:
-            direction = (
-                QHBoxLayout.Direction.RightToLeft if right else QHBoxLayout.Direction.LeftToRight
-            )
-            top_band.setDirection(direction)
-            body_layout.setDirection(direction)
-
-        self.sidebar.dock_changed.connect(move_sidebar)
-        self.sidebar.collapsed_changed.connect(
-            lambda _collapsed: self.logo_slot.setFixedWidth(self.sidebar.width())
+        self.title_bar.menu_button.toggled.connect(
+            lambda expanded: self.sidebar.set_collapsed(not expanded)
         )
+        self.sidebar.collapsed_changed.connect(self._sync_menu)
+        self.title_bar.right_panel_button.toggled.connect(self._set_right_sidebar_visible)
 
         self._register_pages()
         self.navigation_service.page_changed.connect(self._show_page)
         self.navigation_service.page_changed.connect(self.sidebar.set_active_page)
 
         for item in self.sidebar.items:
-            item.clicked.connect(self.navigation_service.navigate)
+            item.page_requested.connect(self.navigation_service.navigate)
 
         self.navigation_service.navigate(PAGE_ID_DASHBOARD)
+
+    def _build_right_sidebar(self) -> QWidget:
+        panel = QWidget(self)
+        panel.setObjectName("rightSidebar")
+        panel.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        panel.setFixedWidth(self.RIGHT_SIDEBAR_WIDTH)
+        title = QLabel("Right Panel")
+        title.setObjectName("sectionCardTitle")
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.addWidget(title)
+        layout.addStretch(1)
+        layout.addWidget(EmptyState(title="Nothing here yet"))
+        layout.addStretch(1)
+        panel.hide()
+        return panel
+
+    def _sync_menu(self, collapsed: bool) -> None:
+        self.title_bar.menu_button.setChecked(not collapsed)
+        self.logo_slot.setFixedWidth(self.sidebar.width())
+        self._layout_right_sidebar()
+
+    def _set_right_sidebar_visible(self, visible: bool) -> None:
+        self.right_sidebar.setVisible(visible)
+        if visible:
+            self.right_sidebar.raise_()
+        self._layout_right_sidebar()
+
+    def _layout_right_sidebar(self) -> None:
+        panel_width = self.right_sidebar.width()
+        content_width = self.width() - self.sidebar.width()
+        minimum = self.stacked_widget.minimumSizeHint().width()
+        # Overlay at narrow sizes so opening the panel can't squeeze the current page.
+        docked = not self.right_sidebar.isHidden() and content_width - panel_width >= minimum
+        self._content_column.setContentsMargins(0, 0, panel_width if docked else 0, 0)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._layout_right_sidebar()
 
     def _build_logo_slot(self) -> QLabel:
         slot = QLabel()
@@ -165,8 +214,9 @@ class AppShell(QWidget):
         for widget in self.findChildren(QWidget):
             if hasattr(widget, "settings"):
                 widget.settings = settings
-            if isinstance(widget, (Button, AnimatedToggle, AppCard)):
+            if isinstance(widget, (Button, AnimatedToggle, AppCard, Sidebar, TitleBar)):
                 widget.apply_theme(colors)
+        self._layout_right_sidebar()
 
     def _start_add_application(self):
         self.navigation_service.navigate(PAGE_ID_APPLICATIONS)

@@ -26,8 +26,9 @@ meets that ratio against both accent tokens. The color-contrast test guards thes
 `Themes.apply(app)` builds the application stylesheet from the current token file. On a
 runtime selection, `SettingsController` applies the stylesheet and calls the owning
 `MainWindow` to update its `theme_name`, `theme`, and merged settings. The shell then
-refreshes existing `Button` and `AnimatedToggle` instances; existing `Tooltip` instances
-are refreshed with their parent buttons. No restart or global event bus is needed.
+refreshes custom controls and recolors the title bar and sidebar icons; existing
+`Tooltip` instances are refreshed with their parent buttons. No restart or global
+event bus is needed.
 
 `Button` keeps its single class/variant API: pass `variant="primary"` and
 `themeColors=settings["colors"]`. `Button.apply_theme(colors)`,
@@ -45,7 +46,10 @@ self.style().polish(self)
 ```
 
 ```css
-QWidget#sidebarItem[active="true"] { background-color: <accentColor>; }
+QPushButton#sidebarItem[active="true"] {
+    background-color: <surfaceColor>;
+    border-left: 3px solid <accentColor>;
+}
 ```
 
 ## Adding a theme

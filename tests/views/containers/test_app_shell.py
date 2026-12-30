@@ -29,49 +29,80 @@ def test_logo_slot_matches_sidebar_width_and_title_bar_takes_the_rest(qtbot, ini
     assert shell.title_bar.width() == shell.width() - Sidebar.WIDTH
 
 
-def test_sidebar_can_collapse_and_dock_on_either_edge(qtbot, ini_controller):
+def test_title_bar_menu_button_collapses_left_navigation(qtbot, ini_controller):
     controller, _ = ini_controller()
     shell = AppShell(settings_controller=controller)
     qtbot.addWidget(shell)
     shell.resize(800, 600)
     shell.show()
     sidebar = shell.sidebar
+    title_bar = shell.title_bar
+    toggle = title_bar.menu_button
     item = next(item for item in sidebar.items if item.page_id == PAGE_ID_TOOLS)
 
-    def assert_layout(width: int, *, right: bool) -> None:
-        def relocated() -> bool:
-            edge = shell.width() - width if right else 0
-            return (
-                sidebar.x() == shell.logo_slot.x() == edge
-                and shell.stacked_widget.width() == shell.width() - width
-            )
-
-        qtbot.waitUntil(relocated)
+    def assert_layout(width: int) -> None:
+        qtbot.waitUntil(lambda: shell.stacked_widget.width() == shell.width() - width)
+        assert sidebar.x() == shell.logo_slot.x() == 0
         assert sidebar.width() == shell.logo_slot.width() == width
-        assert shell.credits_bar.x() == (0 if right else width)
+        assert shell.credits_bar.x() == width
         assert item.icon_label.isVisible()
         assert item.label.isVisible() == (width == Sidebar.WIDTH)
 
-    def click(widget) -> None:
-        qtbot.mouseClick(widget, Qt.MouseButton.LeftButton)
-
-    assert_layout(Sidebar.WIDTH, right=False)
+    assert_layout(Sidebar.WIDTH)
+    assert toggle.parentWidget() is title_bar.title_label.parentWidget()
+    assert toggle.geometry().right() < title_bar.title_label.x()
+    assert toggle.parentWidget().rect().contains(toggle.geometry())
+    assert toggle.geometry().center().y() == title_bar.minimize_button.geometry().center().y()
+    assert toggle.accessibleName() == "Hide Menu"
     assert item.icon_label.geometry().right() < item.label.x()
     assert item.icon_label.geometry().center().y() == item.label.geometry().center().y()
 
-    click(sidebar.toggle_button)
-    assert_layout(Sidebar.COLLAPSED_WIDTH, right=False)
-    click(sidebar.dock_button)
-    assert_layout(Sidebar.COLLAPSED_WIDTH, right=True)
-    click(item.icon_label)
+    qtbot.mouseClick(toggle, Qt.MouseButton.LeftButton)
+    assert_layout(Sidebar.COLLAPSED_WIDTH)
+    assert toggle.toolTip() == "Show Menu"
+    item.setFocus()
+    qtbot.keyClick(item, Qt.Key.Key_Space)
     assert shell.navigation_service.current_page_id == PAGE_ID_TOOLS
+
+    qtbot.mouseClick(toggle, Qt.MouseButton.LeftButton)
+    assert_layout(Sidebar.WIDTH)
     assert item.active
 
-    click(sidebar.toggle_button)
-    assert_layout(Sidebar.WIDTH, right=True)
-    click(sidebar.dock_button)
-    assert_layout(Sidebar.WIDTH, right=False)
-    assert item.active
+
+def test_right_panel_is_independent_and_only_reserves_room_when_it_fits(qtbot, ini_controller):
+    controller, _ = ini_controller()
+    shell = AppShell(settings_controller=controller)
+    qtbot.addWidget(shell)
+    shell.resize(1200, 600)
+    shell.show()
+    panel = shell.right_sidebar
+    toggle = shell.title_bar.right_panel_button
+
+    def full_width():
+        return shell.width() - shell.sidebar.width()
+
+    assert panel.isHidden()
+    assert shell.stacked_widget.width() == full_width()
+    qtbot.mouseClick(toggle, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: shell.stacked_widget.width() == full_width() - panel.width())
+    assert panel.isVisible()
+    assert panel.geometry().right() == shell.rect().right()
+    assert panel.x() == shell.stacked_widget.geometry().right() + 1
+
+    qtbot.mouseClick(shell.title_bar.menu_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: shell.stacked_widget.width() == full_width() - panel.width())
+    assert panel.isVisible()
+    assert shell.sidebar.collapsed
+
+    qtbot.mouseClick(shell.title_bar.menu_button, Qt.MouseButton.LeftButton)
+    shell.resize(800, 600)
+    qtbot.waitUntil(lambda: shell.stacked_widget.width() == full_width())
+    assert panel.isVisible()
+    assert panel.geometry().right() == shell.rect().right()
+    qtbot.mouseClick(toggle, Qt.MouseButton.LeftButton)
+    assert panel.isHidden()
+    assert not shell.sidebar.collapsed
+    assert shell.navigation_service.current_page_id == PAGE_ID_DASHBOARD
 
 
 def test_dashboard_and_applications_share_one_application_service(qtbot, ini_controller):

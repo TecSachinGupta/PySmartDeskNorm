@@ -13,8 +13,11 @@ component library, and a working set of pages (Dashboard, Applications, Tools,
 Settings, About).
 
 # Features
- - Frameless window with a custom title bar and sidebar navigation. Use the chevron
-   to collapse the sidebar to icons, or the dock arrow to move it to the other edge.
+ - Frameless window with a custom title bar and fixed left navigation. The menu icon
+   before the app title switches between labeled and icon-only navigation. The
+   separate panel icon near the window controls opens or closes the empty right
+   sidebar, which overlays the page when there is not enough room beside it.
+   Use Tab to focus a page and Space to open it.
  - Live theming — switch themes from the Settings page, no restart required
  - Preferences persisted via `QSettings` (theme, credits message, credits bar visibility)
  - A small app-tracking Dashboard/Applications pair sharing one data source

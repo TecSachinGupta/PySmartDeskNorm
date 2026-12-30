@@ -1,6 +1,8 @@
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QColor, QIcon
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QToolButton, QWidget
 
+from utils.pixmap import tinted_icon_pixmap
 from views.components.Button import Button
 from views.components.Row import Row
 
@@ -19,8 +21,39 @@ class TitleBar(QWidget):
         self.title_label = QLabel(self.settings.get("app_name", "App"))
         self.title_label.setObjectName("titleLabel")
 
+        self.menu_button = self._panel_button("menuButton", "Menu", expanded=True)
+        self.right_panel_button = self._panel_button("rightPanelButton", "right panel")
+        self.apply_theme(self.settings.get("colors", {}))
         self._build_window_controls()
         self._build_layout()
+
+    def _panel_button(self, name: str, label: str, *, expanded: bool = False) -> QToolButton:
+        button = QToolButton()
+        button.setObjectName(name)
+        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        button.setIconSize(QSize(18, 18))
+        button.setFixedSize(28, 28)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        button.setCheckable(True)
+        button.setChecked(expanded)
+
+        def set_label(checked: bool) -> None:
+            action = f"{'Hide' if checked else 'Show'} {label}"
+            button.setToolTip(action)
+            button.setAccessibleName(action)
+
+        set_label(expanded)
+        button.toggled.connect(set_label)
+        return button
+
+    def apply_theme(self, colors: dict) -> None:
+        color = QColor(colors.get("textPrimaryColor", "#dce1ec"))
+        for button, name in (
+            (self.menu_button, "hamburger"),
+            (self.right_panel_button, "panel-right"),
+        ):
+            button.setIcon(QIcon(tinted_icon_pixmap(name, button.iconSize(), color)))
 
     def _build_window_controls(self):
         colors = self.settings.get("colors", {})
@@ -61,12 +94,19 @@ class TitleBar(QWidget):
         row = Row(
             name="titleBarRow",
             widgets=[
+                self.menu_button,
                 self.title_label,
+                self.right_panel_button,
                 self.minimize_button,
                 self.maximize_button,
                 self.close_button,
             ],
         )
+        row_layout = row.layout()
+        assert isinstance(row_layout, QHBoxLayout)
+        margins = row_layout.contentsMargins()
+        row_layout.setContentsMargins(margins.left(), 0, margins.right(), 0)
+        row_layout.setStretch(1, 1)
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(10, 6, 10, 6)

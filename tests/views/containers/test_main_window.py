@@ -74,3 +74,11 @@ def test_settings_theme_switch_refreshes_existing_custom_widgets(qtbot, tmp_path
     )
     assert colors["accentColor"] in tooltip.styleSheet()
     assert colors["textActiveColor"] in tooltip.styleSheet()
+
+    controls = (shell.title_bar.menu_button, shell.title_bar.right_panel_button)
+    dark_icons = [button.icon().pixmap(button.iconSize()).toImage() for button in controls]
+    settings_page.theme_combo.setCurrentText("Bright")
+    for button, dark_icon in zip(controls, dark_icons, strict=True):
+        light_icon = button.icon().pixmap(button.iconSize()).toImage()
+        assert not light_icon.isNull()
+        assert light_icon != dark_icon

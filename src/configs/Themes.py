@@ -47,7 +47,6 @@ class Themes:
         value_size = typography.get("value_size", title_size + 5)
 
         control_height = controls.get("height", 32)
-        icon_size = controls.get("icon_size", 18)
         radius_value = radius.get("md", 10)
         radius_sm = radius.get("sm", 6)
         pad_md = spacing.get("md", 12)
@@ -80,6 +79,17 @@ class Themes:
         QWidget#titleBarRow {{
             background-color: {bg_alt};
         }}
+        QWidget#titleBarRow QToolButton {{
+            background-color: transparent;
+            border: 1px solid transparent;
+            border-radius: {radius_sm}px;
+        }}
+        QWidget#titleBarRow QToolButton:hover, QWidget#titleBarRow QToolButton:checked {{
+            background-color: {surface};
+        }}
+        QWidget#titleBarRow QToolButton:focus {{
+            border-color: {accent};
+        }}
         QLabel#titleLabel {{
             color: {text};
             font-size: {subtitle_size}pt;
@@ -88,46 +98,38 @@ class Themes:
         }}
 
         /* ---- Sidebar ---- */
-        QWidget#sidebar {{
+        QWidget#sidebar, QWidget#rightSidebar {{
             background-color: {bg_alt};
+        }}
+        QWidget#rightSidebar {{
+            border-left: 1px solid {surface};
         }}
         QWidget#sidebarTopGroup, QWidget#sidebarBottomGroup {{
             background-color: transparent;
         }}
-        QWidget#sidebar QToolButton {{
-            background-color: {window_bg};
+        QWidget#sidebarDivider {{
+            background-color: {surface};
+        }}
+        QWidget#rightSidebar QWidget#emptyState {{
+            background-color: transparent;
+        }}
+        QPushButton#sidebarItem {{
+            background-color: transparent;
             border: 1px solid transparent;
             border-radius: {radius_sm}px;
         }}
-        QWidget#sidebar QToolButton:hover, QWidget#sidebar QToolButton:focus {{
-            border-color: {accent};
-        }}
-        QWidget#sidebarItem {{
-            background-color: transparent;
-            border: 1px solid transparent;
-            border-radius: {radius_value}px;
-            color: {text_muted};
-        }}
-        QWidget#sidebarItem:hover {{
+        QPushButton#sidebarItem:hover, QPushButton#sidebarItem[active="true"] {{
             background-color: {surface};
         }}
-        QWidget#sidebarItem:hover QLabel {{
+        QPushButton#sidebarItem:focus {{
+            border-color: {accent};
+        }}
+        QPushButton#sidebarItem[active="true"] {{
+            border-left: 3px solid {accent};
+        }}
+        QLabel#sidebarItemLabel, QLabel#sidebarItemBadge {{
+            font-size: {body_size}pt;
             color: {text};
-        }}
-        QWidget#sidebarItem[active="true"] {{
-            background-color: {accent};
-            border: 1px solid {accent};
-        }}
-        QWidget#sidebarItem[active="true"] QLabel {{
-            color: {text_active};
-        }}
-        QLabel#sidebarItemIcon {{
-            font-size: {icon_size}px;
-            color: {text_muted};
-        }}
-        QLabel#sidebarItemLabel {{
-            font-size: {caption_size}pt;
-            color: {text_muted};
         }}
 
         /* ---- Page header ---- */
