@@ -2,8 +2,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QFileDialog, QGridLayout, QMessageBox, QVBoxLayout, QWidget
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QFrame,
+    QGridLayout,
+    QLayout,
+    QMessageBox,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from constants import PAGE_ID_APPLICATIONS
 from services.application_service import ApplicationService
@@ -58,6 +67,13 @@ class Applications(QWidget):
         self.grid = QGridLayout(self.grid_host)
         self.grid.setContentsMargins(0, 0, 0, 0)
         self.grid.setSpacing(12)
+        self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.grid.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+
+        self.cards_scroll = QScrollArea()
+        self.cards_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.cards_scroll.setWidgetResizable(True)
+        self.cards_scroll.setWidget(self.grid_host)
 
         self.empty_state = EmptyState(title="", description="")
         self.toast = Toast(parent=self)
@@ -67,10 +83,9 @@ class Applications(QWidget):
         layout.setSpacing(16)
         layout.addWidget(header)
         layout.addWidget(self.search_input)
-        layout.addWidget(self.grid_host)
-        layout.addWidget(self.empty_state)
+        layout.addWidget(self.cards_scroll, 1)
+        layout.addWidget(self.empty_state, 1, Qt.AlignmentFlag.AlignTop)
         layout.addWidget(self.toast)
-        layout.addStretch(1)
 
         self.service.changed.connect(self._render)
         self._render()
@@ -85,8 +100,7 @@ class Applications(QWidget):
     def _render(self):
         while self.grid.count():
             item = self.grid.takeAt(0)
-            widget = item.widget()
-            if widget is not None:
+            if item is not None and (widget := item.widget()) is not None:
                 widget.setParent(None)
                 widget.deleteLater()
         self.cards = []
@@ -105,7 +119,8 @@ class Applications(QWidget):
             self.grid.addWidget(card, index // COLUMNS, index % COLUMNS)
             self.cards.append(card)
 
-        self.grid_host.setVisible(bool(applications))
+        self.cards_scroll.setVisible(bool(applications))
+        self.cards_scroll.verticalScrollBar().setValue(0)
         self.empty_state.setVisible(not applications)
         if not applications:
             if self.service.count() > 0:
@@ -131,8 +146,8 @@ class Applications(QWidget):
         if application is None:
             return
         # Launching a real process is deliberately out of scope for this pass.
-        logger.info("Open requested for application: %s", application.name)
-        self.toast.show_message(f"Opening {application.name}...")
+        logger.info("Demo open request recorded for application: %s", application.name)
+        self.toast.show_message(f"Demo open request recorded for {application.name}.")
         self.application_opened.emit(app_id)
 
     def _on_remove_requested(self, app_id: str):

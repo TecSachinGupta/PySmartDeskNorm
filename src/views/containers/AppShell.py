@@ -14,6 +14,9 @@ from constants import (
 from services.application_service import ApplicationService
 from services.navigation_service import NavigationService
 from utils.resource import icon
+from views.components.AnimatedToggle import AnimatedToggle
+from views.components.AppCard import AppCard
+from views.components.Button import Button
 from views.pages.About import About
 from views.pages.Applications import Applications
 from views.pages.Dashboard import Dashboard
@@ -77,6 +80,18 @@ class AppShell(QWidget):
         body_layout.addLayout(content_column, 1)
         outer_layout.addLayout(body_layout)
 
+        def move_sidebar(right: bool) -> None:
+            direction = (
+                QHBoxLayout.Direction.RightToLeft if right else QHBoxLayout.Direction.LeftToRight
+            )
+            top_band.setDirection(direction)
+            body_layout.setDirection(direction)
+
+        self.sidebar.dock_changed.connect(move_sidebar)
+        self.sidebar.collapsed_changed.connect(
+            lambda _collapsed: self.logo_slot.setFixedWidth(self.sidebar.width())
+        )
+
         self._register_pages()
         self.navigation_service.page_changed.connect(self._show_page)
         self.navigation_service.page_changed.connect(self.sidebar.set_active_page)
@@ -119,15 +134,15 @@ class AppShell(QWidget):
         self.credits_bar.setVisible(settings_page.controller.credits_bar_visible())
         self.credits_bar.set_custom_message(settings_page.controller.credits_message())
 
+        dashboard = Dashboard(
+            name="dashboardPage",
+            settings=self.settings,
+            application_service=self.application_service,
+        )
+        dashboard.add_application_requested.connect(self._start_add_application)
+        dashboard.tools_requested.connect(lambda: self.navigation_service.navigate(PAGE_ID_TOOLS))
         pages = [
-            (
-                PAGE_ID_DASHBOARD,
-                Dashboard(
-                    name="dashboardPage",
-                    settings=self.settings,
-                    application_service=self.application_service,
-                ),
-            ),
+            (PAGE_ID_DASHBOARD, dashboard),
             (
                 PAGE_ID_APPLICATIONS,
                 Applications(
@@ -144,8 +159,14 @@ class AppShell(QWidget):
             self.stacked_widget.addWidget(widget)
             self.navigation_service.register_page(page_id, widget)
 
-        dashboard = self.navigation_service.widget_for(PAGE_ID_DASHBOARD)
-        dashboard.add_application_requested.connect(self._start_add_application)
+    def apply_theme(self, settings: dict) -> None:
+        self.settings = settings
+        colors = settings.get("colors", {})
+        for widget in self.findChildren(QWidget):
+            if hasattr(widget, "settings"):
+                widget.settings = settings
+            if isinstance(widget, (Button, AnimatedToggle, AppCard)):
+                widget.apply_theme(colors)
 
     def _start_add_application(self):
         self.navigation_service.navigate(PAGE_ID_APPLICATIONS)

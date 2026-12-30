@@ -17,8 +17,8 @@ unless noted otherwise.
 `QFrame`s that lay out a fixed list of child widgets horizontally (`Row`) or vertically
 (`Column`).
 ```python
-Row(name=None, parent=None, widgets=None)      # QHBoxLayout
-Column(name=None, parent=None, widgets=None)   # QVBoxLayout
+Row(name=None, parent=None, widgets=None)  # QHBoxLayout
+Column(name=None, parent=None, widgets=None)  # QVBoxLayout
 ```
 - `widgets` is a plain list, added once at construction.
 - `content_widgets` is a settable `Property(list)` — reassigning it clears and rebuilds
@@ -41,14 +41,30 @@ The base clickable control, used directly or as the basis for window/category/th
 controls. Paints its own background/text/icon — no native `QPushButton` chrome.
 ```python
 Button(
-    name=None, parent=None, appParent=None,
-    label=None, tooltipLabel=None,
-    width=50, height=50, radius=8,
-    variant=None, themeColors=None,          # theme-driven color resolution
-    textColor="", backgroundColor="", backgroundHoverColor="", backgroundPressedColor="",
-    leftIconPath=None, rightIconPath=None,
-    iconColor="", iconHoverColor="", iconPressedColor="", iconActiveColor="",
-    margin=None, isActive=False, isTabActive=False, isToggleActive=False,
+    name=None,
+    parent=None,
+    appParent=None,
+    label=None,
+    tooltipLabel=None,
+    width=50,
+    height=50,
+    radius=8,
+    variant=None,
+    themeColors=None,  # theme-driven color resolution
+    textColor="",
+    backgroundColor="",
+    backgroundHoverColor="",
+    backgroundPressedColor="",
+    leftIconPath=None,
+    rightIconPath=None,
+    iconColor="",
+    iconHoverColor="",
+    iconPressedColor="",
+    iconActiveColor="",
+    margin=None,
+    isActive=False,
+    isTabActive=False,
+    isToggleActive=False,
 )
 ```
 - `variant`: `"primary"` / `"secondary"` / `"ghost"` / `"danger"`. When set, colors are
@@ -56,6 +72,7 @@ Button(
   with built-in fallbacks if a token is missing. Explicit color kwargs always win over
   the variant. A square `width`/`height` with `radius = width // 2` renders as a circle
   (see the title bar's window controls).
+- `apply_theme(colors)` refreshes a constructed button after a runtime theme change.
 - `isActive=True` renders using the pressed color, for a persistent "selected" look
   (theme pickers, category filters).
 - Builds a `Tooltip` lazily on first hover, only if `tooltipLabel` is set — a button with
@@ -64,7 +81,7 @@ Button(
 
 ### `ActionButton`
 A clickable card (icon + title + description) — the "quick action" tile pattern used on
-the Dashboard.
+the Dashboard, where it opens the add-application flow or navigates to Tools.
 ```python
 ActionButton(name=None, parent=None, icon_text="\u25cf", title="", description=None)
 ```
@@ -76,12 +93,18 @@ ActionButton(name=None, parent=None, icon_text="\u25cf", title="", description=N
 A `QCheckBox` subclass that paints and animates itself as an iOS-style sliding switch.
 ```python
 AnimatedToggle(
-    parent=None, bar_color=Qt.gray, checked_color="#00B0FF",
-    handle_color=Qt.white, pulse_unchecked_color="#44999999", pulse_checked_color="#4400B0EE",
+    parent=None,
+    bar_color=None,
+    checked_color=None,
+    handle_color=None,
+    pulse_unchecked_color=None,
+    pulse_checked_color=None,
+    themeColors=None,
 )
 ```
 - Standard `QCheckBox` API (`isChecked()`, `setChecked()`, `stateChanged`). Reuse this —
   don't build a second toggle component.
+- `themeColors` supplies the initial palette; `apply_theme(colors)` refreshes the brushes.
 
 ### `Tooltip`
 A drop-shadowed floating label. Normally you don't construct this directly — `Button`
@@ -124,17 +147,26 @@ ToolCard(name=None, parent=None, tool_id="", title="", category="", description=
   the Tools page's search/category filter).
 
 ### `AppCard`
-A tracked-application card: icon, name, one line of metadata, an Open action, and a
+A tracked-application card: icon, name, one line of metadata, a Demo action, and a
 remove ("✕") action.
 ```python
 AppCard(
-    name=None, parent=None, app_id="", title="", icon=None, meta="",
-    icon_size=28, themeColors=None,
+    name=None,
+    parent=None,
+    app_id="",
+    title="",
+    icon=None,
+    meta="",
+    icon_size=28,
+    themeColors=None,
 )
 ```
 - Signals: `open_requested(str)`, `remove_requested(str)` — both emit `app_id`.
+- The Demo action records an open request for demonstration purposes; it does not launch
+  the application.
 - `icon` is a name resolved via `utils.resource.icon()`; falls back to a generic icon
   (`GENERIC_ICON = "component"`) if missing, so a card never renders with a blank icon.
+- Icons use the theme's foreground color and refresh on live theme changes.
 
 ## Inputs
 

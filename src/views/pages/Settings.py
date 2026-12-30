@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from constants import PAGE_ID_SETTINGS
 from controllers.settings_controller import SettingsController
@@ -34,19 +34,30 @@ class Settings(QWidget):
         self.theme_combo.currentTextChanged.connect(self._on_theme_selected)
         theme_section = SectionCard(title="Theme", content_widgets=[self.theme_combo])
 
-        self.credits_bar_toggle = AnimatedToggle()
+        self.credits_bar_toggle = AnimatedToggle(themeColors=self.settings.get("colors", {}))
+        self.credits_bar_toggle.setObjectName("creditsBarToggle")
+        self.credits_bar_toggle.setAccessibleName("Show Credits Bar")
+        self.credits_bar_toggle.setFixedSize(self.credits_bar_toggle.sizeHint())
         self.credits_bar_toggle.setChecked(self.controller.credits_bar_visible())
         self.credits_bar_toggle.stateChanged.connect(self._toggle_credits_bar)
-        credits_toggle_section = SectionCard(
-            title="Show Credits Bar", content_widgets=[self.credits_bar_toggle]
-        )
+        credits_toggle_section = SectionCard()
+        credits_toggle_label = QLabel("Show Credits Bar")
+        credits_toggle_label.setObjectName("sectionCardTitle")
+        credits_toggle_row = QHBoxLayout()
+        credits_toggle_row.addWidget(credits_toggle_label, 1)
+        credits_toggle_row.addWidget(self.credits_bar_toggle)
+        credits_toggle_layout = credits_toggle_section.layout()
+        assert isinstance(credits_toggle_layout, QVBoxLayout)
+        credits_toggle_layout.addLayout(credits_toggle_row)
 
         self.credits_message_input = TextInput(
             name="creditsMessageInput",
             placeholder="Optional custom credits message",
             text=self.controller.credits_message(),
         )
-        self.credits_message_input.textChanged.connect(self._on_credits_message_changed)
+        self.credits_message_input.editingFinished.connect(
+            self._on_credits_message_editing_finished
+        )
         credits_message_section = SectionCard(
             title="Credits Message", content_widgets=[self.credits_message_input]
         )
@@ -75,6 +86,7 @@ class Settings(QWidget):
         self.controller.set_credits_bar_visible(visible)
         self.credits_bar_visibility_changed.emit(visible)
 
-    def _on_credits_message_changed(self, message: str) -> None:
+    def _on_credits_message_editing_finished(self) -> None:
+        message = self.credits_message_input.text()
         self.controller.set_credits_message(message)
         self.credits_message_changed.emit(message)

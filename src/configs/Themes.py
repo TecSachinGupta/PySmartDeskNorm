@@ -17,10 +17,6 @@ class Themes:
         self.items = {}
         self.deserialize()
 
-    def serialize(self):
-        with open(self.file_path, "w", encoding="utf-8") as write:
-            json.dump(self.items, write, indent=4)
-
     def deserialize(self):
         with open(self.file_path, encoding="utf-8") as reader:
             settings = json.loads(reader.read())
@@ -70,6 +66,9 @@ class Themes:
         QLabel {{
             background-color: transparent;
         }}
+        QCheckBox#creditsBarToggle {{
+            background-color: transparent;
+        }}
         QWidget#appshell {{
             background-color: {window_bg};
         }}
@@ -91,6 +90,17 @@ class Themes:
         /* ---- Sidebar ---- */
         QWidget#sidebar {{
             background-color: {bg_alt};
+        }}
+        QWidget#sidebarTopGroup, QWidget#sidebarBottomGroup {{
+            background-color: transparent;
+        }}
+        QWidget#sidebar QToolButton {{
+            background-color: {window_bg};
+            border: 1px solid transparent;
+            border-radius: {radius_sm}px;
+        }}
+        QWidget#sidebar QToolButton:hover, QWidget#sidebar QToolButton:focus {{
+            border-color: {accent};
         }}
         QWidget#sidebarItem {{
             background-color: transparent;
@@ -132,11 +142,17 @@ class Themes:
         }}
 
         /* ---- Cards ---- */
+        QFrame#dashboardStatsRow, QFrame#dashboardActionsRow {{
+            background-color: transparent;
+        }}
         QFrame#sectionCard, QFrame#statCard, QFrame#activityCard,
         QFrame#toolCard, QFrame#actionButton, QFrame#appCard {{
             background-color: {surface};
             border: 1px solid transparent;
             border-radius: {radius_value}px;
+        }}
+        QFrame#dashboardActionsRow QFrame#actionButton {{
+            background-color: {bg};
         }}
         QFrame#actionButton:hover, QFrame#toolCard:hover, QFrame#appCard:hover {{
             border: 1px solid {accent};

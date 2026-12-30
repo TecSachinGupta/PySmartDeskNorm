@@ -1,4 +1,11 @@
+from PySide6.QtCore import QEvent, QSettings
+
 from configs.Settings import Settings
+from configs.Themes import Themes
+from constants import PAGE_ID_SETTINGS
+from controllers.settings_controller import SettingsController
+from services.settings_service import SettingsService
+from views.components.Button import Button
 from views.containers.AppShell import AppShell
 from views.containers.MainWindow import MainWindow
 from views.widgets.Sidebar import Sidebar, SidebarItem
@@ -26,3 +33,44 @@ def test_main_window_hosts_app_shell_chrome(qtbot):
     assert isinstance(window.centralWidget(), AppShell)
     assert shell.stacked_widget is not None
     assert isinstance(sidebar.items[0], SidebarItem)
+
+
+def test_settings_theme_switch_refreshes_existing_custom_widgets(qtbot, tmp_path):
+    window = MainWindow()
+    qtbot.addWidget(window)
+    window._on_theme_changed("default", Themes(theme="default"))
+
+    shell = window.centralWidget()
+    button = Button(
+        parent=shell,
+        label="Theme test",
+        tooltipLabel="Theme test tooltip",
+        variant="primary",
+        themeColors=window.settings["colors"],
+    )
+    qtbot.addWidget(button)
+    button.enterEvent(QEvent(QEvent.Enter))
+    tooltip = button._tooltip
+    settings_page = shell.navigation_service.widget_for(PAGE_ID_SETTINGS)
+
+    controller = SettingsController(
+        settings_service=SettingsService(
+            settings=QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat)
+        ),
+        on_theme_change=window._on_theme_changed,
+    )
+    window.settings_controller = controller
+    settings_page.controller = controller
+    settings_page.theme_combo.setCurrentText("Default")
+    settings_page.theme_combo.setCurrentText("Dracula")
+
+    colors = Themes(theme="dracula").items["colors"]
+    assert window.theme_name == "dracula"
+    assert window.theme.items["theme_name"] == "Dracula"
+    assert button._backgroundColor == colors["primaryColor"]
+    assert button._backgroundHoverColor == colors["accentColor"]
+    assert settings_page.credits_bar_toggle._handle_checked_brush.color().name() == (
+        colors["accentColor"].lower()
+    )
+    assert colors["accentColor"] in tooltip.styleSheet()
+    assert colors["textActiveColor"] in tooltip.styleSheet()

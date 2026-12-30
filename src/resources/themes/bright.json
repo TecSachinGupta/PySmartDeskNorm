@@ -1,20 +1,20 @@
 {
   "theme_name": "Bright",
   "colors": {
-    "backgroundColor": "#1b1e23",
+    "backgroundColor": "#EFF1F7",
     "primaryBackgroundColor": "#D3E0F7",
-    "secondaryBackgroundColor": "#21252d",
-    "surfaceColor": "#E2E9F7",
+    "secondaryBackgroundColor": "#E2E9F7",
+    "surfaceColor": "#FFFFFF",
     "tintBackgroundColor": "auto",
     "primaryColor": "#568af2",
     "accentColor": "#6c99f4",
-    "textPrimaryColor": "#606C85",
-    "textSecondaryColor": "#6B7894",
-    "textActiveColor": "#f5f6f9",
-    "iconColor": "#6C7C96",
-    "iconHoverColor": "#8CB8FF",
+    "textPrimaryColor": "#1B1E23",
+    "textSecondaryColor": "#4E5B73",
+    "textActiveColor": "#1B1E23",
+    "iconColor": "#4E5B73",
+    "iconHoverColor": "#1B1E23",
     "iconPressedColor": "#6c99f4",
-    "iconActiveColor": "#f5f6f9",
+    "iconActiveColor": "#1B1E23",
     "contextColor": "#568af2",
     "contextHoverColor": "#6c99f4",
     "errorColor": "#ff5555"
@@ -33,10 +33,7 @@
     "body_size": 10,
     "caption_size": 9,
     "heading_size": 18,
-    "value_size": 17,
-    "weight_regular": 400,
-    "weight_medium": 500,
-    "weight_bold": 700
+    "value_size": 17
   },
   "radius": {
     "sm": 6,
@@ -50,30 +47,5 @@
     "icon_size": 18,
     "window_control_size": 28,
     "logo_size": 24
-  },
-  "other_colors": {
-    "dark_one" : "#1b1e23",
-    "dark_two" : "#1e2229",
-    "dark_three" : "#21252d",
-    "dark_four" : "#272c36",
-    "bg_one" : "#D3E0F7",
-    "bg_two" : "#E2E9F7",
-    "bg_three" : "#EFF1F7",
-    "icon_color" : "#6C7C96",
-    "icon_hover" : "#8CB8FF",
-    "icon_pressed" : "#6c99f4",
-    "icon_active" : "#8CB8FF",
-    "context_color" : "#568af2",
-    "context_hover" : "#6c99f4",
-    "context_pressed" : "#4B5469",
-    "text_title" : "#606C85",
-    "text_foreground" : "#6B7894",
-    "text_description" : "#7887A6",
-    "text_active" : "#8797BA",
-    "white" : "#f5f6f9",
-    "pink" : "#ff007f",
-    "green" : "#00ff7f",
-    "red" : "#ff5555",
-    "yellow" : "#f1fa8c"
   }
 }

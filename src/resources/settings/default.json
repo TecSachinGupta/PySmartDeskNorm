@@ -6,11 +6,6 @@
     "year" : 2022,
     "theme" : "default",
     "custom_title_bar": true,
-    "font" : {
-        "family" : "Segoe UI",
-        "title_size" : 10,
-        "text_size" : 9
-    },
     "size": {
         "preferred": {
             "width" : 1024,

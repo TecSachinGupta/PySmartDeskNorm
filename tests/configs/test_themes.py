@@ -2,6 +2,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from configs.Themes import Themes
+from utils.resource import resource_path
 from views.containers.AppShell import AppShell
 from views.widgets.Sidebar import Sidebar
 from views.widgets.TitleBar import TitleBar
@@ -21,6 +22,53 @@ def test_theme_tokens_are_present_and_apply_sets_stylesheet():
     assert isinstance(stylesheet, str)
     assert stylesheet != ""
     assert "border-radius" in stylesheet.lower() or "font-family" in stylesheet.lower()
+
+
+def test_theme_files_share_the_same_nested_schema():
+    theme_paths = sorted(resource_path("themes").glob("*.json"))
+    themes = [Themes(theme=path.stem).items for path in theme_paths]
+
+    def schema(value):
+        if isinstance(value, dict):
+            return {key: schema(nested) for key, nested in value.items()}
+        if isinstance(value, list):
+            return [schema(item) for item in value]
+        return type(value)
+
+    assert len(themes) == 3
+    assert all(schema(theme) == schema(themes[0]) for theme in themes[1:])
+
+
+def test_bright_theme_uses_readable_text_on_its_light_and_accent_surfaces():
+    colors = Themes(theme="bright").items["colors"]
+
+    def luminance(color):
+        channels = [int(color[index : index + 2], 16) / 255 for index in (1, 3, 5)]
+        linear = [
+            channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+            for channel in channels
+        ]
+        return sum(
+            weight * channel
+            for weight, channel in zip((0.2126, 0.7152, 0.0722), linear, strict=True)
+        )
+
+    def contrast(foreground, background):
+        brighter, darker = sorted((luminance(foreground), luminance(background)), reverse=True)
+        return (brighter + 0.05) / (darker + 0.05)
+
+    light_surfaces = (
+        colors["backgroundColor"],
+        colors["primaryBackgroundColor"],
+        colors["secondaryBackgroundColor"],
+        colors["surfaceColor"],
+    )
+    for text_color in ("textPrimaryColor", "textSecondaryColor"):
+        assert all(contrast(colors[text_color], surface) >= 4.5 for surface in light_surfaces)
+    assert all(
+        contrast(colors["textActiveColor"], colors[accent]) >= 4.5
+        for accent in ("primaryColor", "accentColor")
+    )
 
 
 def test_swapping_theme_changes_appearance_without_code_changes():

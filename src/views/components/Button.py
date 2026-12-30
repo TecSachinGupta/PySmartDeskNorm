@@ -2,6 +2,8 @@ from PySide6.QtCore import Property, QEvent, QPoint, QRect, Qt
 from PySide6.QtGui import QBrush, QColor, QPainter, QPixmap
 from PySide6.QtWidgets import QPushButton
 
+from utils.pixmap import tint_pixmap
+
 from .Tooltip import Tooltip
 
 _VARIANT_TOKENS = {
@@ -89,14 +91,20 @@ class Button(QPushButton):
         isTabActive=False,
         isToggleActive=False,
     ):
-        super().__init__()
+        super().__init__(parent)
         if name is not None:
             self.setObjectName(name)
-        if parent is not None:
-            self.setParent(parent)
 
+        self._variant = variant
+        self._themeColors = themeColors or {}
+        self._theme_color_overrides = {
+            "background": backgroundColor,
+            "backgroundHover": backgroundHoverColor,
+            "backgroundPressed": backgroundPressedColor,
+            "text": textColor,
+        }
         if variant:
-            resolved = _resolve_variant_colors(variant, themeColors or {})
+            resolved = _resolve_variant_colors(variant, self._themeColors)
             backgroundColor = backgroundColor or resolved["background"]
             backgroundHoverColor = backgroundHoverColor or resolved["backgroundHover"]
             backgroundPressedColor = backgroundPressedColor or resolved["backgroundPressed"]
@@ -133,6 +141,32 @@ class Button(QPushButton):
         self._tooltipLabel = tooltipLabel
         self._tooltip = None
 
+    def apply_theme(self, theme_colors):
+        self._themeColors = theme_colors or {}
+        if self._variant:
+            resolved = _resolve_variant_colors(self._variant, self._themeColors)
+            self._backgroundColor = (
+                self._theme_color_overrides["background"] or resolved["background"]
+            )
+            self._backgroundHoverColor = (
+                self._theme_color_overrides["backgroundHover"] or resolved["backgroundHover"]
+            )
+            self._backgroundPressedColor = (
+                self._theme_color_overrides["backgroundPressed"] or resolved["backgroundPressed"]
+            )
+            self._textColor = self._theme_color_overrides["text"] or resolved["text"]
+            self._defaultBackgroundColor = self._backgroundColor
+            if self.underMouse() and not self._isActive:
+                self._backgroundColor = self._backgroundHoverColor
+
+        if self._tooltip is not None:
+            self._tooltip.apply_theme(
+                self._themeColors,
+                backgroundColor=self._backgroundHoverColor,
+                textColor=self._textColor,
+            )
+        self.update()
+
     @Property(bool)
     def isActive(self):
         return self._isActive
@@ -167,6 +201,7 @@ class Button(QPushButton):
                 backgroundColor=self._backgroundHoverColor or "#343b48",
                 textColor=self._textColor or "#f5f6f9",
                 tooltipText=self._tooltipLabel,
+                themeColors=self._themeColors,
             )
             self._tooltip.hide()
         return self._tooltip
@@ -186,15 +221,9 @@ class Button(QPushButton):
         self._tooltip.move(pos_x, pos_y)
 
     def paintIcon(self, qp, image, rect):
-        icon = QPixmap(image)
-        painter = QPainter(icon)
-        painter.setCompositionMode(QPainter.CompositionMode_SourceIn)
-        if self._isActive:
-            painter.fillRect(icon.rect(), self._iconActiveColor)
-        else:
-            painter.fillRect(icon.rect(), self._iconColor)
+        color = self._iconActiveColor if self._isActive else self._iconColor
+        icon = tint_pixmap(QPixmap(image), QColor(color))
         qp.drawPixmap((rect.width() - icon.width()) / 2, (rect.height() - icon.height()) / 2, icon)
-        painter.end()
 
     def paintEvent(self, event):
         # PAINTER

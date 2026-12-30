@@ -16,6 +16,7 @@ from views.components.StatCard import StatCard
 class Dashboard(QWidget):
     page_id = PAGE_ID_DASHBOARD
     add_application_requested = Signal()
+    tools_requested = Signal()
 
     def __init__(self, name=None, parent=None, settings=None, application_service=None):
         super().__init__(parent)
@@ -44,13 +45,16 @@ class Dashboard(QWidget):
             icon_text="+", title="Add Application", description="Track a new app"
         )
         self.add_application_button.clicked.connect(self.add_application_requested.emit)
-        self.action_buttons = [
-            self.add_application_button,
-            ActionButton(
-                icon_text="\u2318", title="Open Tools", description="Browse the tool catalogue"
-            ),
-        ]
+        self.open_tools_button = ActionButton(
+            icon_text="\u2318", title="Open Tools", description="Browse the tool catalogue"
+        )
+        self.open_tools_button.clicked.connect(self.tools_requested.emit)
+        self.action_buttons = [self.add_application_button, self.open_tools_button]
         actions = Row(name="dashboardActionsRow", widgets=self.action_buttons)
+        for row in (stats, actions):
+            row_layout = row.layout()
+            assert row_layout is not None
+            row_layout.setContentsMargins(0, 0, 0, 0)
         quick_actions = SectionCard(title="Quick Actions", content_widgets=[actions])
 
         self.activity_card = ActivityCard(title="Recent Activity", entries=self._recent_activity())

@@ -1,3 +1,4 @@
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QStackedWidget
 
 from constants import (
@@ -26,6 +27,51 @@ def test_logo_slot_matches_sidebar_width_and_title_bar_takes_the_rest(qtbot, ini
     title_x = shell.title_bar.mapTo(shell, shell.title_bar.rect().topLeft()).x()
     assert title_x == Sidebar.WIDTH
     assert shell.title_bar.width() == shell.width() - Sidebar.WIDTH
+
+
+def test_sidebar_can_collapse_and_dock_on_either_edge(qtbot, ini_controller):
+    controller, _ = ini_controller()
+    shell = AppShell(settings_controller=controller)
+    qtbot.addWidget(shell)
+    shell.resize(800, 600)
+    shell.show()
+    sidebar = shell.sidebar
+    item = next(item for item in sidebar.items if item.page_id == PAGE_ID_TOOLS)
+
+    def assert_layout(width: int, *, right: bool) -> None:
+        def relocated() -> bool:
+            edge = shell.width() - width if right else 0
+            return (
+                sidebar.x() == shell.logo_slot.x() == edge
+                and shell.stacked_widget.width() == shell.width() - width
+            )
+
+        qtbot.waitUntil(relocated)
+        assert sidebar.width() == shell.logo_slot.width() == width
+        assert shell.credits_bar.x() == (0 if right else width)
+        assert item.icon_label.isVisible()
+        assert item.label.isVisible() == (width == Sidebar.WIDTH)
+
+    def click(widget) -> None:
+        qtbot.mouseClick(widget, Qt.MouseButton.LeftButton)
+
+    assert_layout(Sidebar.WIDTH, right=False)
+    assert item.icon_label.geometry().right() < item.label.x()
+    assert item.icon_label.geometry().center().y() == item.label.geometry().center().y()
+
+    click(sidebar.toggle_button)
+    assert_layout(Sidebar.COLLAPSED_WIDTH, right=False)
+    click(sidebar.dock_button)
+    assert_layout(Sidebar.COLLAPSED_WIDTH, right=True)
+    click(item.icon_label)
+    assert shell.navigation_service.current_page_id == PAGE_ID_TOOLS
+    assert item.active
+
+    click(sidebar.toggle_button)
+    assert_layout(Sidebar.WIDTH, right=True)
+    click(sidebar.dock_button)
+    assert_layout(Sidebar.WIDTH, right=False)
+    assert item.active
 
 
 def test_dashboard_and_applications_share_one_application_service(qtbot, ini_controller):
@@ -84,6 +130,22 @@ def test_credits_bar_sits_in_the_content_column_with_both_text_slots(qtbot, ini_
     assert any("2022" in t for t in texts)
 
 
+def test_dashboard_open_tools_selects_the_tools_page(qtbot, ini_controller):
+    controller, _ = ini_controller()
+    shell = AppShell(settings_controller=controller)
+    qtbot.addWidget(shell)
+    shell.show()
+    dashboard = shell.stacked_widget.currentWidget()
+    assert isinstance(dashboard, Dashboard)
+
+    qtbot.mouseClick(dashboard.open_tools_button, Qt.MouseButton.LeftButton)
+
+    tools_item = next(item for item in shell.sidebar.items if item.page_id == PAGE_ID_TOOLS)
+    assert tools_item.active
+    tools_page = shell.navigation_service.widget_for(PAGE_ID_TOOLS)
+    assert shell.stacked_widget.currentWidget() is tools_page
+
+
 def test_appshell_shows_dashboard_and_tracks_active_sidebar_item(qtbot, ini_controller):
     controller, _ = ini_controller()
     shell = AppShell(
@@ -127,6 +189,9 @@ def test_settings_page_credits_message_flows_to_credits_bar(qtbot, ini_controlle
 
     settings_page = shell.navigation_service.widget_for("settings")
     settings_page.credits_message_input.setText("Made with love")
+    assert shell.credits_bar._custom_message_label.text() == ""
+
+    settings_page.credits_message_input.editingFinished.emit()
 
     assert shell.credits_bar._custom_message_label.text() == "Made with love"
     assert shell.credits_bar._custom_message_label.isVisible() is True

@@ -21,24 +21,23 @@ class AnimatedToggle(QCheckBox):
     def __init__(
         self,
         parent=None,
-        bar_color=Qt.gray,
-        checked_color="#00B0FF",
-        handle_color=Qt.white,
-        pulse_unchecked_color="#44999999",
-        pulse_checked_color="#4400B0EE",
+        bar_color=None,
+        checked_color=None,
+        handle_color=None,
+        pulse_unchecked_color=None,
+        pulse_checked_color=None,
+        themeColors=None,
     ):
         super().__init__(parent)
 
-        # Save our properties on the object via self, so we can access them later
-        # in the paintEvent.
-        self._bar_brush = QBrush(bar_color)
-        self._bar_checked_brush = QBrush(QColor(checked_color).lighter())
-
-        self._handle_brush = QBrush(handle_color)
-        self._handle_checked_brush = QBrush(QColor(checked_color))
-
-        self._pulse_unchecked_animation = QBrush(QColor(pulse_unchecked_color))
-        self._pulse_checked_animation = QBrush(QColor(pulse_checked_color))
+        self._color_overrides = {
+            "bar": bar_color,
+            "checked": checked_color,
+            "handle": handle_color,
+            "pulse_unchecked": pulse_unchecked_color,
+            "pulse_checked": pulse_checked_color,
+        }
+        self.apply_theme(themeColors or {})
 
         # Setup the rest of the widget.
 
@@ -61,6 +60,42 @@ class AnimatedToggle(QCheckBox):
         self.animations_group.addAnimation(self.pulse_anim)
 
         self.stateChanged.connect(self.setup_animation)
+
+    def apply_theme(self, colors):
+        accent_color = colors.get("accentColor", "#00B0FF")
+        bar_color = self._color_overrides["bar"]
+        checked_color = self._color_overrides["checked"]
+        handle_color = self._color_overrides["handle"]
+        pulse_unchecked_color = self._color_overrides["pulse_unchecked"]
+        pulse_checked_color = self._color_overrides["pulse_checked"]
+
+        bar_color = (
+            bar_color if bar_color is not None else colors.get("secondaryBackgroundColor", Qt.gray)
+        )
+        checked_color = checked_color if checked_color is not None else accent_color
+        handle_color = (
+            handle_color if handle_color is not None else colors.get("textActiveColor", Qt.white)
+        )
+        if pulse_unchecked_color is None:
+            if colors:
+                pulse_unchecked_color = QColor(accent_color)
+                pulse_unchecked_color.setAlpha(68)
+            else:
+                pulse_unchecked_color = "#44999999"
+        if pulse_checked_color is None:
+            if colors:
+                pulse_checked_color = QColor(accent_color)
+                pulse_checked_color.setAlpha(68)
+            else:
+                pulse_checked_color = "#4400B0EE"
+
+        self._bar_brush = QBrush(bar_color)
+        self._bar_checked_brush = QBrush(QColor(checked_color).lighter())
+        self._handle_brush = QBrush(handle_color)
+        self._handle_checked_brush = QBrush(QColor(checked_color))
+        self._pulse_unchecked_animation = QBrush(QColor(pulse_unchecked_color))
+        self._pulse_checked_animation = QBrush(QColor(pulse_checked_color))
+        self.update()
 
     def sizeHint(self):
         return QSize(58, 45)

@@ -13,4 +13,4 @@ This folder holds architecture notes, feature guides, and contributor documentat
 - [testing.md](testing.md) — where a test file belongs, shared fixtures, and Qt testing
   gotchas.
 - [copilot-boilerplate-branch-prompt-v2.md](copilot-boilerplate-branch-prompt-v2.md) —
-  the phase-by-phase spec this branch was built against; the source of truth for scope.
+  a brief record of the hardening pass that superseded the original build-out plan.

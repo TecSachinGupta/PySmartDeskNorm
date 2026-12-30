@@ -40,6 +40,30 @@ def test_search_filters_the_grid_live(qtbot):
     assert len(page.cards) == 2
 
 
+def test_long_application_grid_scrolls_without_moving_search(qtbot):
+    page, service = _page(qtbot, [Application("initial", "Initial App")])
+    page.resize(664, 524)
+    view = page.cards_scroll
+    scrollbar = view.verticalScrollBar()
+    assert scrollbar.maximum() == 0
+
+    for i in range(24):
+        service.add(name=f"App {i}")
+    qtbot.waitUntil(lambda: scrollbar.maximum() > 0)
+
+    search_position = page.search_input.pos()
+    view.ensureWidgetVisible(page.cards[-1])
+
+    assert scrollbar.value() > 0
+    assert page.search_input.pos() == search_position
+    last_card = page.cards[-1]
+    last_corner = last_card.mapTo(view.viewport(), last_card.rect().bottomRight())
+    assert view.viewport().rect().contains(last_corner)
+    page.search_input.setText("App 23")
+    qtbot.waitUntil(lambda: scrollbar.maximum() == 0)
+    assert [card.title_text for card in page.cards] == ["App 23"]
+
+
 def test_search_with_no_matches_shows_the_empty_state(qtbot):
     page, _ = _page(qtbot, [Application("a", "Firefox")])
 

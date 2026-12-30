@@ -1,49 +1,42 @@
 # Theming
 
-The app's look is driven entirely by JSON token files under `resources/themes/` — no
-component hardcodes colors, fonts, or spacing that should vary by theme.
+The app's visual tokens live in `src/resources/themes/*.json`. All three themes share the
+same nested schema so a palette change cannot silently remove a token.
 
-## Choosing the active theme
+## Token schema and ownership
 
-`resources/settings/default.json` has a `"theme"` key (e.g. `"default"`) that names the
-theme file to load. This can be overridden at runtime — see below.
+- `colors` contains semantic foreground, background, surface, accent, and state colors.
+- `spacing` defines the `xs`/`sm`/`md`/`lg`/`xl` scale in pixels.
+- `typography` owns visual font family and size tokens.
+- `radius` defines the `sm`/`md`/`lg`/`xl` corner-radius scale.
+- `controls` defines shared control dimensions.
 
-## Token schema
+`resources/settings/default.json` owns application metadata and window layout settings.
+Theme typography is the only visual typography configuration; settings JSON does not
+duplicate it. The JSON files are packaged read-only defaults. User preferences are stored
+through `QSettings` in `SettingsService`, not written back to those packaged files.
 
-Every file in `resources/themes/` (`default.json`, `bright.json`, `dracula.json`) follows
-the same schema:
+The `bright` theme is consistently light: its app background, page, chrome, and card
+surfaces are light rather than mixing dark chrome with light content. Its primary and
+secondary text meet a 4.5:1 contrast ratio against those surfaces, and its active text
+meets that ratio against both accent tokens. The color-contrast test guards these pairs.
 
-- `colors` — semantic color roles: `primaryBackgroundColor`, `secondaryBackgroundColor`,
-  `surfaceColor` (card backgrounds), `textPrimaryColor`, `textSecondaryColor`,
-  `accentColor`, `errorColor`, and related hover/pressed/active variants.
-- `spacing` — a `xs`/`sm`/`md`/`lg`/`xl` scale (in px) for margins and padding.
-- `typography` — `font_family`, and `title_size`/`subtitle_size`/`body_size`/`caption_size`.
-- `radius` — corner radius scale (`sm`/`md`/`lg`/`xl`) for cards, buttons, and controls.
-- `controls` — shared control sizing (`height`, `compact_height`, `icon_size`).
-- `other_colors` — the original legacy hex palette kept for reference; not read by code.
+## Applying and switching themes
 
-`spacing`/`typography`/`radius`/`controls` are structural and intentionally identical
-across all three theme files — a theme swap should only change the color palette, not
-the layout rhythm.
+`Themes.apply(app)` builds the application stylesheet from the current token file. On a
+runtime selection, `SettingsController` applies the stylesheet and calls the owning
+`MainWindow` to update its `theme_name`, `theme`, and merged settings. The shell then
+refreshes existing `Button` and `AnimatedToggle` instances; existing `Tooltip` instances
+are refreshed with their parent buttons. No restart or global event bus is needed.
 
-## How a theme becomes a stylesheet
+`Button` keeps its single class/variant API: pass `variant="primary"` and
+`themeColors=settings["colors"]`. `Button.apply_theme(colors)`,
+`AnimatedToggle.apply_theme(colors)`, and `Tooltip.apply_theme(colors)` re-resolve their
+painted or inline-styled colors after a theme switch. Explicit per-widget color overrides
+remain in effect.
 
-`configs/Themes.py`'s `Themes.apply(app)` reads the loaded theme's tokens and builds one
-QSS stylesheet, then calls `app.setStyleSheet(...)` once. `app.py` calls this exactly once
-at startup, using the `Themes` instance `MainWindow` already resolved (`window.theme`), so
-theme resolution happens in exactly one place. No component should call
-`self.setStyleSheet(...)` on itself — everything should be themeable through this single
-stylesheet, plus the `Button` `variant`/`themeColors` pattern described in
-[adding-a-component.md](adding-a-component.md) for widgets that need per-instance colors
-(e.g. a `danger` vs `primary` button).
-
-Two pre-existing components are deliberate exceptions: `Tooltip` and `Div` both take their
-colors as constructor arguments rather than hardcoding them, and neither is theme-token
-driven. They are grandfathered in — don't copy that pattern for new components.
-
-State-dependent styling (e.g. the sidebar's active item) is driven by a **dynamic
-property** plus a QSS attribute selector rather than a per-widget stylesheet, so it stays
-theme-driven:
+State-dependent QSS styling (such as the active sidebar item) uses a dynamic property and
+an attribute selector:
 
 ```python
 self.setProperty("active", self.active)
@@ -55,18 +48,14 @@ self.style().polish(self)
 QWidget#sidebarItem[active="true"] { background-color: <accentColor>; }
 ```
 
-## Switching themes at runtime
-
-The Settings page lets a user pick a theme from a `ComboBox`. That choice is persisted via
-`SettingsService` (a thin wrapper over `QSettings`) so it survives an app restart —
-`MainWindow` resolves `SettingsService().get_theme(default=...)` at startup, falling back
-to the JSON default only if nothing has been persisted yet.
-
-## Adding a new theme
+## Adding a theme
 
 1. Copy `resources/themes/default.json` to `resources/themes/<name>.json`.
-2. Update `theme_name` and the `colors` block's hex values. Keep `spacing`/`typography`/
-   `radius`/`controls` unless you specifically want different structural sizing.
-3. That's it — `SettingsController.available_themes()` discovers theme files by scanning
-   `resources/themes/*.json`, so the new theme automatically shows up in the Settings
-   page's theme picker with no code changes.
+2. Update `theme_name` and the `colors` values. Keep the same keys in every theme file.
+3. Preserve adequate foreground/background contrast for text and controls.
+
+`SettingsController.available_themes()` discovers files matching
+`resources/themes/*.json`, so the new theme appears in the Settings picker automatically.
+
+`resources/images/image.png` is a deliberate zero-byte placeholder retained for future
+image assets; it is packaged, but it is not a renderable image.

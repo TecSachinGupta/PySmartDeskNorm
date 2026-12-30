@@ -14,10 +14,6 @@ class Settings:
         self.items = {}
         self.deserialize()
 
-    def serialize(self):
-        with open(self.file_path, "w", encoding="utf-8") as write:
-            json.dump(self.items, write, indent=4)
-
     def deserialize(self):
         with open(self.file_path, encoding="utf-8") as reader:
             settings = json.loads(reader.read())

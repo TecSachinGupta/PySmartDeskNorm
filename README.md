@@ -13,11 +13,14 @@ component library, and a working set of pages (Dashboard, Applications, Tools,
 Settings, About).
 
 # Features
- - Frameless window with a custom title bar and sidebar navigation
+ - Frameless window with a custom title bar and sidebar navigation. Use the chevron
+   to collapse the sidebar to icons, or the dock arrow to move it to the other edge.
  - Live theming — switch themes from the Settings page, no restart required
  - Preferences persisted via `QSettings` (theme, credits message, credits bar visibility)
  - A small app-tracking Dashboard/Applications pair sharing one data source
  - A reusable component library: button variants, cards, inputs, and feedback components
+ - Application-card actions are explicitly marked as demos; they record requests and do
+   not launch processes.
 
 # Screenshots
 
@@ -25,7 +28,7 @@ Not committed to the repo yet — run the app locally (see Getting Started below
 the current UI.
 
 # Built With
- - Python >= 3.13 ![Python](https://img.shields.io/badge/-Python-1e415e?logo=python&style=flat-square)
+ - Python >= 3.13 (CI tests Python 3.13 and 3.14) ![Python](https://img.shields.io/badge/-Python-1e415e?logo=python&style=flat-square)
  - PySide6 == 6.11.2 ![Python](https://img.shields.io/badge/-PySide6-1e415e?logo=PySide&style=flat-square)
 
 # Getting Started
@@ -39,9 +42,12 @@ These instructions will get you a copy of the project up and running on your loc
 2. Create and activate a virtual environment.
    ```bash
    cd PySmartDeskNorm
-   python -m venv .venv
+   # macOS / Linux
+   python3 -m venv .venv
    source .venv/bin/activate
    ```
+   On Windows PowerShell, run `py -3 -m venv .venv` and activate it with
+   `.venv\Scripts\Activate.ps1`.
 3. Install the project and dev dependencies.
    ```bash
    python -m pip install --upgrade pip
@@ -49,15 +55,22 @@ These instructions will get you a copy of the project up and running on your loc
    ```
 4. Run the app from the project root.
    ```bash
-   python -B src/app.py
+   python src/app.py
    ```
+   The equivalent `cd src && python -B app.py` invocation is also supported.
+
+VS Code's Python extension can discover the `.venv` interpreter automatically.
 
 ## Testing and linting
 ```bash
-pytest -q
+python -m pytest -q
 ruff check .
-ruff format .
+ruff format --check .
+python -m build --wheel
 ```
+
+The wheel includes the runtime resources in `src/resources/`; CI verifies representative
+settings, theme, icon, font, and image files.
 
 ## Structure
 ```
@@ -110,5 +123,5 @@ See [docs/](docs/README.md) for the full set of guides:
 [issues-shield]: https://img.shields.io/github/issues/TecSachinGupta/PySmartDeskNorm.svg?style=for-the-badge
 [issues-url]: https://github.com/TecSachinGupta/PySmartDeskNorm/issues
 [license-shield]: https://img.shields.io/github/license/TecSachinGupta/PySmartDeskNorm.svg?style=for-the-badge
-[license-url]: https://github.com/TecSachinGupta/PySmartDeskNorm/blob/master/LICENSE
+[license-url]: https://github.com/TecSachinGupta/PySmartDeskNorm/blob/main/LICENCE
 [GitHub repo size]: https://img.shields.io/github/repo-size/TecSachinGupta/PySmartDeskNorm?style=for-the-badge

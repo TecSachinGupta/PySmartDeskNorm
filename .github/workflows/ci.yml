@@ -8,12 +8,15 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
         run: |
@@ -24,6 +27,31 @@ jobs:
         run: |
           ruff check .
           ruff format --check .
+
+      - name: Build wheel and verify packaged resources
+        run: |
+          python -m build --wheel --outdir dist
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          wheels = list(Path("dist").glob("*.whl"))
+          if len(wheels) != 1:
+              raise SystemExit(f"Expected one wheel, found {len(wheels)}")
+
+          required = {
+              "resources/settings/default.json",
+              "resources/themes/default.json",
+              "resources/icons/logo.svg",
+              "resources/fonts/NotoSerifJP-Regular.otf",
+              "resources/images/image.png",
+          }
+          with ZipFile(wheels[0]) as wheel:
+              missing = required - set(wheel.namelist())
+          if missing:
+              raise SystemExit(f"Wheel is missing resources: {sorted(missing)}")
+          print(f"Verified packaged resources in {wheels[0]}")
+          PY
 
       - name: Test (pytest)
         run: pytest -q

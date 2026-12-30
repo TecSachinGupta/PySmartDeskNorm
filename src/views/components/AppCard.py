@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout
 
+from utils.pixmap import tint_pixmap
 from utils.resource import icon as icon_path
 from views.components.Button import Button
 
@@ -36,7 +37,8 @@ class AppCard(QFrame):
         self.icon_label.setObjectName("appCardIcon")
         self.icon_label.setAlignment(Qt.AlignCenter)
         self.icon_label.setFixedSize(icon_size + 8, icon_size + 8)
-        self.icon_label.setPixmap(self._load_pixmap(icon, icon_size))
+        self._icon_pixmap = self._load_pixmap(icon, icon_size)
+        self.apply_theme(colors)
 
         self.title_label = QLabel(title)
         self.title_label.setObjectName("appCardTitle")
@@ -46,8 +48,12 @@ class AppCard(QFrame):
 
         self.open_button = Button(
             name="appCardOpenButton",
-            label="Open",
-            tooltipLabel=f"Open {title}" if title else "Open",
+            label="Demo",
+            tooltipLabel=(
+                f"Demo action: record an open request for {title}"
+                if title
+                else "Demo action: record an open request"
+            ),
             width=64,
             height=26,
             radius=6,
@@ -91,6 +97,10 @@ class AppCard(QFrame):
         layout.setSpacing(10)
         layout.addLayout(top_row)
         layout.addLayout(actions_row)
+
+    def apply_theme(self, colors: dict) -> None:
+        color = QColor(colors.get("textPrimaryColor", "#dce1ec"))
+        self.icon_label.setPixmap(tint_pixmap(self._icon_pixmap, color))
 
     def _load_pixmap(self, icon: str | None, size: int):
         path = icon_path(icon) if icon else None

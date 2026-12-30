@@ -1,3 +1,5 @@
+from PySide6.QtCore import Qt
+
 from constants import PAGE_ID_SETTINGS
 from views.pages.Settings import Settings as SettingsPage
 
@@ -20,5 +22,10 @@ def test_settings_page_switches_theme_and_emits_credits_bar_signal(qtbot, ini_co
     page.theme_combo.setCurrentText("Dracula")
     assert controller.current_theme() == "dracula"
 
-    page.credits_bar_toggle.setChecked(not page.credits_bar_toggle.isChecked())
-    assert received
+    page.resize(664, 524)
+    page.show()
+    toggle = page.credits_bar_toggle
+    was_checked = toggle.isChecked()
+    qtbot.mouseClick(toggle, Qt.MouseButton.LeftButton)
+    assert received == [not was_checked]
+    assert toggle.width() == toggle.sizeHint().width()

@@ -46,6 +46,10 @@ state between runs and can clobber your actual app preferences.
   visibility, call `.show()` on the top-level widget first, or it is always `False`.
 - Probing rendered pixels: `QPixmap(size)` is uninitialised memory. `pm.fill(sentinel)`
   before `widget.render(pm)`, or unpainted regions return garbage colours.
+- `tests/test_packaging.py` builds a wheel in a temporary directory and checks for
+  representative settings, theme, icon, font, and image assets.
+- The component suite includes one module per reusable component, and theme tests verify
+  live repaint behavior, schema consistency, and resource lookup outside the repo root.
 
 ## Naming caveat
 
