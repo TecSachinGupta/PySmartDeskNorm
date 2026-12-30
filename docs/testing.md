@@ -36,9 +36,13 @@ Shared setup belongs in `tests/conftest.py`, not copy-pasted per file:
 - `sample_settings` — a representative settings dict for page construction.
 - `ini_controller` — a `SettingsController` backed by a temp `.ini` file.
 
-**Always use `ini_controller` rather than a bare `SettingsController()`.** A default
-controller writes to the real OS-level `QSettings` store (a plist on macOS), which leaks
-state between runs and can clobber your actual app preferences.
+- `isolated_preferences` — applied automatically; redirects the default store to a temp
+  `.ini` file so a bare `SettingsController()` or `MainWindow()` never touches real
+  preferences.
+
+Outside pytest, a default `SettingsController` writes to the real OS-level `QSettings`
+store (a plist on macOS). `QSettings.setDefaultFormat()` does not redirect it, so ad-hoc
+scripts must pass their own `SettingsService(settings=QSettings(path, QSettings.IniFormat))`.
 
 ## Qt gotchas worth knowing
 
@@ -46,7 +50,7 @@ state between runs and can clobber your actual app preferences.
   visibility, call `.show()` on the top-level widget first, or it is always `False`.
 - Probing rendered pixels: `QPixmap(size)` is uninitialised memory. `pm.fill(sentinel)`
   before `widget.render(pm)`, or unpainted regions return garbage colours.
-- `tests/test_packaging.py` builds a wheel in a temporary directory and checks for
+- `tests/test_packaging.py` builds a wheel from a clean temporary copy and checks for
   representative settings, theme, icon, font, and image assets.
 - The component suite includes one module per reusable component, and theme tests verify
   live repaint behavior, schema consistency, and resource lookup outside the repo root.

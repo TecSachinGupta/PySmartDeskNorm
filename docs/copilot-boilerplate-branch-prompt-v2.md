@@ -11,6 +11,8 @@ in this pass.
 - Included resources in wheels and added wheel-content checks to tests and CI.
 - Added focused coverage for the previously untested components, theme switching, resource
   lookup outside the repository, settings persistence, and packaging.
+- Isolated every test from the developer's real `QSettings` store, and built the packaging
+  test's wheel from a clean copy so a stale `build/` directory cannot hide missing resources.
 - Kept Python 3.13 as the minimum and added Python 3.14 to the CI test matrix.
 - Corrected the license link, removed an unused empty design image, and retained
   `resources/images/image.png` as a deliberate zero-byte placeholder.

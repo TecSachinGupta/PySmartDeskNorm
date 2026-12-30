@@ -17,6 +17,16 @@ SAMPLE_SETTINGS = {
 }
 
 
+@pytest.fixture(autouse=True)
+def isolated_preferences(tmp_path, monkeypatch):
+    """Redirect the default store; QSettings.setDefaultFormat() can't, as (org, app) is native."""
+    ini_path = str(tmp_path / "default-preferences.ini")
+    monkeypatch.setattr(
+        "services.settings_service.QSettings",
+        lambda *_args: QSettings(ini_path, QSettings.IniFormat),
+    )
+
+
 @pytest.fixture
 def sample_settings():
     return dict(SAMPLE_SETTINGS)

@@ -62,12 +62,17 @@ def test_settings_theme_switch_refreshes_existing_custom_widgets(qtbot, tmp_path
     window.settings_controller = controller
     settings_page.controller = controller
     settings_page.theme_combo.setCurrentText("Default")
+
+    def painted_background():
+        return button.grab().toImage().pixelColor(button.width() // 2, 4).name()
+
+    assert painted_background() == Themes(theme="default").items["colors"]["accentColor"].lower()
     settings_page.theme_combo.setCurrentText("Dracula")
 
     colors = Themes(theme="dracula").items["colors"]
     assert window.theme_name == "dracula"
     assert window.theme.items["theme_name"] == "Dracula"
-    assert button._backgroundColor == colors["primaryColor"]
+    assert painted_background() == colors["primaryColor"].lower()
     assert button._backgroundHoverColor == colors["accentColor"]
     assert settings_page.credits_bar_toggle._handle_checked_brush.color().name() == (
         colors["accentColor"].lower()

@@ -7,6 +7,14 @@ def test_title_bar_constructs(qtbot):
     assert widget is not None
 
 
+def test_panel_buttons_use_the_theme_icon_size(qtbot):
+    bar = TitleBar(settings={"controls": {"icon_size": 22}})
+    qtbot.addWidget(bar)
+
+    for button in (bar.menu_button, bar.right_panel_button):
+        assert button.iconSize().width() == button.iconSize().height() == 22
+
+
 def test_window_controls_are_circular_and_theme_sized(qtbot):
     """Square buttons with a half-side radius are what render as circles."""
     settings = {
